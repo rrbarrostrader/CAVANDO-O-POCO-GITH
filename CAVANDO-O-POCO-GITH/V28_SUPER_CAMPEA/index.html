@@ -6,6 +6,9 @@
 <meta name="p:domain_verify" content="62c1b61c5c31ed0f7a855bc9b722d9a5"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F9FC">
+<!-- RRBFY: integracao de UTMs e Pixel da Meta -->
+<script src="https://rrbfyutm.vercel.app/api/utm-script.js" async></script>
+<script src="https://rrbfyutm.vercel.app/api/pixel.js?id=b9388426-f1e6-43bb-8533-30bdfaa40d6e" async></script>
 <!-- Pinterest Tag - IAB FAPEGMA ID 2613828100260 (tag base + visita de página; nenhuma conversão é enviada por esta landing page) -->
 <script>
 !function(e){if(!window.pintrk){window.pintrk = function () {
@@ -718,19 +721,7 @@ eu havia passado o dia na igreja. Eu orei por ela. Pedi</p></details></figure></
 <script>
 (()=>{
 "use strict";
-const META_PIXEL_ID="2100002654066977";
-
 const CHECKOUT_URL="https://pay.hotmart.com/G109117554G?off=zda4nuci&checkoutMode=10";
-const PRODUCT_VALUE=27.90,CURRENCY="BRL",NAME="Cavando o Poço em Tempo de Crise";
-
-/* ===== META (lógica própria e independente) ===== */
-if(!window.fbq){
- !function(f,b,e,v,n,t,s){n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
- fbq('init',META_PIXEL_ID);fbq('track','PageView');
- fbq('track','ViewContent',{content_name:NAME,content_type:'product',value:PRODUCT_VALUE,currency:CURRENCY});
-}
-function meta(type,name,params){try{if(typeof fbq==='function')fbq(type,name,params||{})}catch(e){}}
-
 /* ===== PINTEREST =====
    Aqui só existem a tag base e a visita de página (no <head>).
    Nenhum evento de conversão sai desta landing page: clicar no botão ou abrir a Hotmart
@@ -740,18 +731,12 @@ function meta(type,name,params){try{if(typeof fbq==='function')fbq(type,name,par
 const incoming=new URLSearchParams(location.search);
 const pass=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','src','sck','xcod'];
 const oppref=incoming.get('oppref');
-let lastClick=0;
 document.querySelectorAll('.checkout').forEach(a=>{
  const u=new URL(CHECKOUT_URL),cta=a.dataset.cta||'cta';
  pass.forEach(k=>{const v=incoming.get(k);if(v)u.searchParams.set(k,v)});
  const baseSck=u.searchParams.get('sck')||'lp_claudio2_'+cta;
   u.searchParams.set('sck',oppref ? baseSck+'|oppref:'+oppref : baseSck);
  a.href=u.toString();
- /* Meta InitiateCheckout: somente em clique real no CTA (trava anti-duplicidade) */
- a.addEventListener('click',()=>{
-  const now=Date.now();if(now-lastClick<1500)return;lastClick=now;
-  meta('track','InitiateCheckout',{content_name:NAME,content_type:'product',value:PRODUCT_VALUE,currency:CURRENCY,cta_position:cta});
- });
 });
 
 
@@ -778,17 +763,10 @@ document.querySelectorAll('[data-zoom]').forEach(btn=>btn.addEventListener('clic
 viewer.querySelector('.viewer-close').addEventListener('click',()=>viewer.close());
 viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});
 
-/* FAQOpen */
-document.querySelectorAll('.faq details').forEach(d=>d.addEventListener('toggle',()=>{
- if(d.open)meta('trackCustom','FAQOpen',{question:d.querySelector('summary').textContent.trim()});
-}));
-document.querySelectorAll('[data-support]').forEach(a=>a.addEventListener('click',()=>meta('trackCustom','SupportClick',{channel:a.dataset.support})));
-
 /* Sticky após a primeira oferta: card compacto em celular e desktop. */
 const sticky=document.getElementById('stickyCta'),sLink=sticky.querySelector('a');
 const heroCTA=document.querySelector('[data-cta="hero"]'),offerCTA=document.querySelector('[data-cta="offer"]');
 const finalSection=document.querySelector('.final-offer'),siteFooter=document.querySelector('footer');
-const marks=new Set();
 let shown=false,tick=false;
 function setSticky(on){
  if(on===shown)return;shown=on;
@@ -802,8 +780,6 @@ function update(){
  const finalReached=finalSection.getBoundingClientRect().top<=innerHeight+16;
  const footerReached=siteFooter.getBoundingClientRect().top<=innerHeight+16;
  setSticky(y>40&&hero.bottom<=0&&!offerVisible&&!finalReached&&!footerReached&&!viewer.open);
- const pct=Math.round(y/max*100);
- [25,50,75,90].forEach(m=>{if(pct>=m&&!marks.has(m)){marks.add(m);meta('trackCustom','ScrollDepth',{percent:m})}});
 }
 function refreshSticky(){if(!tick){tick=true;requestAnimationFrame(update)}}
 addEventListener('scroll',refreshSticky,{passive:true});
@@ -813,7 +789,6 @@ update();
 
 /* Downsell: oferta de saída de R$ 19,90 verificada na Hotmart. */
 const EXIT_CHECKOUT_URL="https://pay.hotmart.com/G109117554G?off=4suwwxr5&checkoutMode=10";
-const EXIT_VALUE=19.90;
 const exitDialog=document.getElementById('exit-offer'),exitBuy=exitDialog.querySelector('.exit-buy');
 const exitPreview=incoming.get('preview-downsell')==='1';
 let validExitURL=null;
@@ -828,7 +803,6 @@ function openExit(preview=false,fromBack=false){
  exitDismiss.textContent=fromBack?'Não, obrigado. Sair da página':'Não, obrigado.';
  if(!preview){
   exitSeen=true;try{sessionStorage.setItem('cavando_exit_v2','1')}catch(e){}
-  if(validExitURL)meta('trackCustom','ExitOfferShown',{value:EXIT_VALUE,currency:CURRENCY});
  }
  exitDialog.showModal();
  return true;
@@ -847,7 +821,6 @@ if(validExitURL){
   pass.forEach(k=>{const v=incoming.get(k);if(v)u.searchParams.set(k,v)});
   const sck=u.searchParams.get('sck')||'lp_ae_exit_1990';
   u.searchParams.set('sck',oppref?sck+'|oppref:'+oppref:sck);
-  if(!exitPreview)meta('track','InitiateCheckout',{content_name:NAME,content_type:'product',value:EXIT_VALUE,currency:CURRENCY,cta_position:'exit_downsell'});
   location.assign(u.toString());
  });
 }else{exitDialog.querySelector('.exit-preview-note').hidden=false;}
